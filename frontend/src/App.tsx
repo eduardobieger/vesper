@@ -1,3 +1,11 @@
+import { Toaster } from "react-hot-toast";
+import { Outlet } from "react-router";
+
 export default function App() {
-  return <></>;
+  return (
+    <>
+      <Outlet />
+      <Toaster />
+    </>
+  );
 }
