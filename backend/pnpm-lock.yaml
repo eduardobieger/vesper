@@ -212,8 +212,8 @@ importers:
         specifier: ^11.4.3
         version: 11.4.3
       '@fastify/postgres':
-        specifier: ^6.1.2
-        version: 6.1.2(pg@8.23.1)
+        specifier: ^6.1.3
+        version: 6.1.3(pg@8.23.1)
       dotenv:
         specifier: ^17.4.2
         version: 17.4.2
@@ -608,8 +608,8 @@ packages:
   '@fastify/merge-json-schemas@0.2.1':
     resolution: {integrity: sha512-OA3KGBCy6KtIvLf8DINC5880o5iBlDX4SxzLQS8HorJAbqluzLRn80UXU0bxZn7UOFhFgpRJDasfwn9nG4FG4A==}
 
-  '@fastify/postgres@6.1.2':
-    resolution: {integrity: sha512-LqS8n+h51WfU3KACs2C5kbhzPEGbf/qBFJB9HAdD0GWFIW/6VanCDkL63WHEWmDGbyF3Dt8ipGUG6uKtDgDtyg==}
+  '@fastify/postgres@6.1.3':
+    resolution: {integrity: sha512-OwKlLgD85xaB5StDPyfWRKQWAQG+ZgHuC7udJtKPnhK8zanDj61BOPyE6DS4r+pJcsTXIK6jALt9bAR5pu/vXg==}
     peerDependencies:
       pg: '>=6.0.0'
 
@@ -1762,7 +1762,7 @@ snapshots:
     dependencies:
       dequal: 2.0.3
 
-  '@fastify/postgres@6.1.2(pg@8.23.1)':
+  '@fastify/postgres@6.1.3(pg@8.23.1)':
     dependencies:
       fastify-plugin: 6.0.0
       pg: 8.23.1
