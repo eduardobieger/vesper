@@ -7,3 +7,4 @@ minimumReleaseAgeExclude:
   - pg-protocol@1.16.1
   - pg@8.23.1
   - fastify@5.12.7
+  - tsx@4.23.16
