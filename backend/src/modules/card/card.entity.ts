@@ -1,7 +1,7 @@
-export interface TaskProps {
+export interface CardProps {
   id: string;
   title: string;
-  projectId: string;
+  listId: string;
   ownerId: string;
   status: string;
   priority: string | null;
@@ -10,6 +10,6 @@ export interface TaskProps {
   updatedAt: Date;
 }
 
-export class Task {
-  constructor(public readonly props: TaskProps) {}
+export class Card {
+  constructor(public readonly props: CardProps) {}
 }

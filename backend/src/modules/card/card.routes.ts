@@ -1,15 +1,15 @@
 import type { FastifyInstance } from "fastify";
-import type { TaskController } from "./task.controller.js";
+import type { CardController } from "./card.controller.js";
 
-export async function taskRoutes(
+export async function cardRoutes(
   fastify: FastifyInstance,
   options: {
-    controller: TaskController;
+    controller: CardController;
   },
 ) {
   fastify.get("/:id", options.controller.findById.bind(options.controller));
 
-  fastify.get("/", options.controller.findByProjectId.bind(options.controller));
+  fastify.get("/", options.controller.findByListId.bind(options.controller));
 
   fastify.post("/", options.controller.create.bind(options.controller));
 }

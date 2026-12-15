@@ -1,7 +1,7 @@
-export interface TaskResponseDTO {
+export interface CardResponseDTO {
   id: string;
   title: string;
-  projectId: string;
+  listId: string;
   ownerId: string;
   status: string;
   priority: string | null;

@@ -1,10 +1,10 @@
 import type { FastifyInstance } from "fastify";
-import type { ProjectController } from "./project.controller.js";
+import type { BoardController } from "./board.controller.js";
 
-export async function projectRoutes(
+export async function boardRoutes(
   fastify: FastifyInstance,
   options: {
-    controller: ProjectController;
+    controller: BoardController;
   },
 ) {
   fastify.get("/:id", options.controller.findById.bind(options.controller));

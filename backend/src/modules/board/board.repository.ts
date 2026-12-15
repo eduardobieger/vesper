@@ -1,20 +1,20 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "../../config/db.js";
-import { projects } from "../../db/schema.js";
-import { Project, type ProjectProps } from "./project.entity.js";
-import type { IProjectRepository } from "./project.repository.interface.js";
+import { boards } from "../../db/schema.js";
+import { Board, type BoardProps } from "./board.entity.js";
+import type { IBoardRepository } from "./board.repository.interface.js";
 
-export class ProjectRepository implements IProjectRepository {
+export class BoardRepository implements IBoardRepository {
   constructor(private readonly db: Database) {}
 
-  async findById(id: string): Promise<Project | null> {
+  async findById(id: string): Promise<Board | null> {
     const result = (
-      await this.db.select().from(projects).where(eq(projects.id, id)).limit(1)
+      await this.db.select().from(boards).where(eq(boards.id, id)).limit(1)
     )[0];
 
     if (!result) return null;
 
-    return new Project({
+    return new Board({
       id: result.id,
       name: result.name,
       ownerId: result.ownerId,
@@ -23,19 +23,19 @@ export class ProjectRepository implements IProjectRepository {
     });
   }
 
-  async findByOwnerId(id: string): Promise<Project[] | null> {
+  async findByOwnerId(id: string): Promise<Board[] | null> {
     const result = await this.db
       .select()
-      .from(projects)
-      .where(eq(projects.ownerId, id));
+      .from(boards)
+      .where(eq(boards.ownerId, id));
 
     if (!result) return null;
 
-    const projectsArr = [];
+    const boardsArr = [];
 
     for (const project of result) {
-      projectsArr.push(
-        new Project({
+      boardsArr.push(
+        new Board({
           id: project.id,
           name: project.name,
           ownerId: project.ownerId,
@@ -45,15 +45,15 @@ export class ProjectRepository implements IProjectRepository {
       );
     }
 
-    return projectsArr;
+    return boardsArr;
   }
 
   async save(
-    project: Omit<ProjectProps, "createdAt" | "updatedAt">,
-  ): Promise<Project | null> {
+    project: Omit<BoardProps, "createdAt" | "updatedAt">,
+  ): Promise<Board | null> {
     const result = (
       await this.db
-        .insert(projects)
+        .insert(boards)
         .values({
           id: project.id,
           name: project.name,
@@ -64,7 +64,7 @@ export class ProjectRepository implements IProjectRepository {
 
     if (!result) return null;
 
-    return new Project({
+    return new Board({
       id: result.id,
       name: result.name,
       ownerId: result.ownerId,
@@ -74,6 +74,6 @@ export class ProjectRepository implements IProjectRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await this.db.delete(projects).where(eq(projects.id, id));
+    await this.db.delete(boards).where(eq(boards.id, id));
   }
 }

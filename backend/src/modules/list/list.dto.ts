@@ -1,6 +1,7 @@
-export interface ProjectResponseDTO {
+export interface ListResponseDTO {
   id: string;
-  name: string;
+  title: string;
+  boardId: string;
   ownerId: string;
   createdAt: Date;
   updatedAt: Date;

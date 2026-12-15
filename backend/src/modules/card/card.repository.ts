@@ -1,23 +1,23 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "../../config/db.js";
-import { tasks } from "../../db/schema.js";
-import { Task, type TaskProps } from "./task.entity.js";
-import type { ITaskRepository } from "./task.repository.interface.js";
+import { cards } from "../../db/schema.js";
+import { Card, type CardProps } from "./card.entity.js";
+import type { ICardRepository } from "./card.repository.interface.js";
 
-export class TaskRepository implements ITaskRepository {
+export class CardRepository implements ICardRepository {
   constructor(private readonly db: Database) {}
 
-  async findById(id: string): Promise<Task | null> {
+  async findById(id: string): Promise<Card | null> {
     const result = (
-      await this.db.select().from(tasks).where(eq(tasks.id, id)).limit(1)
+      await this.db.select().from(cards).where(eq(cards.id, id)).limit(1)
     )[0];
 
     if (!result) return null;
 
-    return new Task({
+    return new Card({
       id: result.id,
       title: result.title,
-      projectId: result.projectId,
+      listId: result.listId,
       ownerId: result.ownerId,
       status: result.status,
       priority: result.priority,
@@ -27,22 +27,22 @@ export class TaskRepository implements ITaskRepository {
     });
   }
 
-  async findByProjectId(id: string): Promise<Task[] | null> {
+  async findByListId(id: string): Promise<Card[] | null> {
     const result = await this.db
       .select()
-      .from(tasks)
-      .where(eq(tasks.projectId, id));
+      .from(cards)
+      .where(eq(cards.listId, id));
 
     if (!result) return null;
 
-    const tasksArr = [];
+    const cardsArr = [];
 
     for (const task of result) {
-      tasksArr.push(
-        new Task({
+      cardsArr.push(
+        new Card({
           id: task.id,
           title: task.title,
-          projectId: task.projectId,
+          listId: task.listId,
           ownerId: task.ownerId,
           status: task.status,
           priority: task.priority,
@@ -53,19 +53,19 @@ export class TaskRepository implements ITaskRepository {
       );
     }
 
-    return tasksArr;
+    return cardsArr;
   }
 
   async save(
-    task: Omit<TaskProps, "createdAt" | "updatedAt">,
-  ): Promise<Task | null> {
+    task: Omit<CardProps, "createdAt" | "updatedAt">,
+  ): Promise<Card | null> {
     const result = (
       await this.db
-        .insert(tasks)
+        .insert(cards)
         .values({
           id: task.id,
           title: task.title,
-          projectId: task.projectId,
+          listId: task.listId,
           ownerId: task.ownerId,
           status: task.status,
           priority: task.priority,
@@ -76,10 +76,10 @@ export class TaskRepository implements ITaskRepository {
 
     if (!result) return null;
 
-    return new Task({
+    return new Card({
       id: result.id,
       title: result.title,
-      projectId: result.projectId,
+      listId: result.listId,
       ownerId: result.ownerId,
       status: result.status,
       priority: result.priority,
@@ -90,6 +90,6 @@ export class TaskRepository implements ITaskRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await this.db.delete(tasks).where(eq(tasks.id, id));
+    await this.db.delete(cards).where(eq(cards.id, id));
   }
 }

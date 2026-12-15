@@ -12,7 +12,7 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const projects = pgTable("projects", {
+export const boards = pgTable("boards", {
   id: uuid("id").primaryKey(),
   name: text("name").notNull(),
   ownerId: uuid("owner_id")
@@ -22,12 +22,25 @@ export const projects = pgTable("projects", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
-export const tasks = pgTable("tasks", {
+export const lists = pgTable("lists", {
   id: uuid("id").primaryKey(),
   title: text("title").notNull(),
-  projectId: uuid("project_id")
+  boardId: uuid("board_id")
     .notNull()
-    .references(() => projects.id),
+    .references(() => boards.id),
+  ownerId: uuid("owner_id")
+    .notNull()
+    .references(() => users.id),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const cards = pgTable("cards", {
+  id: uuid("id").primaryKey(),
+  title: text("title").notNull(),
+  listId: uuid("list_id")
+    .notNull()
+    .references(() => lists.id),
   ownerId: uuid("owner_id")
     .notNull()
     .references(() => users.id),
@@ -48,28 +61,39 @@ export const sessions = pgTable("sessions", {
 });
 
 export const relations = defineRelations(
-  { users, projects, tasks, sessions },
+  { users, boards, lists, cards, sessions },
   (r) => ({
-    projects: {
+    boards: {
       owner: r.one.users({
-        from: r.projects.ownerId,
+        from: r.boards.ownerId,
         to: r.users.id,
       }),
-      taks: r.many.tasks(),
+      lists: r.many.lists(),
+    },
+    lists: {
+      board: r.one.boards({
+        from: r.lists.boardId,
+        to: r.boards.id,
+      }),
+      owner: r.one.users({
+        from: r.lists.ownerId,
+        to: r.users.id,
+      }),
+      cards: r.many.cards(),
+    },
+    cards: {
+      list: r.one.lists({
+        from: r.cards.listId,
+        to: r.lists.id,
+      }),
+      owner: r.one.users({
+        from: r.cards.ownerId,
+        to: r.users.id,
+      }),
     },
     users: {
-      projects: r.many.projects(),
+      projects: r.many.boards(),
       sessions: r.many.sessions(),
-    },
-    tasks: {
-      project: r.one.projects({
-        from: r.tasks.projectId,
-        to: r.projects.id,
-      }),
-      owner: r.one.users({
-        from: r.tasks.ownerId,
-        to: r.users.id,
-      }),
     },
     sessions: {
       user: r.one.users({
