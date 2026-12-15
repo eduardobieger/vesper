@@ -1,4 +1,10 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
+import {
+  ValidationError,
+  type Card,
+  type CardPriority,
+  type CardStatus,
+} from "./card.entity.js";
 import type { CardService } from "./card.service.js";
 import type { CardResponseDTO } from "./card.dto.js";
 
@@ -16,19 +22,7 @@ export class CardController {
       });
     }
 
-    const response: CardResponseDTO = {
-      id: card.props.id,
-      title: card.props.title,
-      listId: card.props.listId,
-      ownerId: card.props.ownerId,
-      status: card.props.status,
-      priority: card.props.priority,
-      deadline: card.props.deadline,
-      createdAt: card.props.createdAt,
-      updatedAt: card.props.updatedAt,
-    };
-
-    return reply.send(response);
+    return reply.send(this.toResponse(card));
   }
 
   async findByListId(request: FastifyRequest, reply: FastifyReply) {
@@ -42,31 +36,7 @@ export class CardController {
 
     const cards = await this.cardService.findByListId(listId);
 
-    if (!cards) {
-      return reply.status(404).send({
-        message: "Cards not found",
-      });
-    }
-
-    const responseCards = [];
-
-    for (const card of cards) {
-      const response: CardResponseDTO = {
-        id: card.props.id,
-        title: card.props.title,
-        listId: card.props.listId,
-        ownerId: card.props.ownerId,
-        status: card.props.status,
-        priority: card.props.priority,
-        deadline: card.props.deadline,
-        createdAt: card.props.createdAt,
-        updatedAt: card.props.updatedAt,
-      };
-
-      responseCards.push(response);
-    }
-
-    return reply.send(responseCards);
+    return reply.send(cards.map((card) => this.toResponse(card)));
   }
 
   async create(request: FastifyRequest, reply: FastifyReply) {
@@ -81,34 +51,40 @@ export class CardController {
       };
 
     try {
-      const card = await this.cardService.create(
+      const card = await this.cardService.create({
         title,
         listId,
         ownerId,
-        status,
-        priority,
-        deadline,
-      );
+        status: status as CardStatus,
+        priority: (priority ?? null) as CardPriority | null,
+        deadline: deadline ?? null,
+      });
 
-      if (card) {
-        const response: CardResponseDTO = {
-          id: card.props.id,
-          title: card.props.title,
-          listId: card.props.listId,
-          ownerId: card.props.ownerId,
-          status: card.props.status,
-          priority: card.props.priority,
-          deadline: card.props.deadline,
-          createdAt: card.props.createdAt,
-          updatedAt: card.props.updatedAt,
-        };
-
-        return reply.status(201).send(response);
-      }
+      return reply.status(201).send(this.toResponse(card));
     } catch (err) {
+      if (err instanceof ValidationError) {
+        return reply.status(400).send({
+          message: err.message,
+        });
+      }
+
       return reply.status(500).send({
         message: "Internal Server Error",
       });
     }
+  }
+
+  private toResponse(card: Card): CardResponseDTO {
+    return {
+      id: card.id,
+      title: card.title,
+      listId: card.listId,
+      ownerId: card.ownerId,
+      status: card.status,
+      priority: card.priority,
+      deadline: card.deadline,
+      createdAt: card.createdAt,
+      updatedAt: card.updatedAt,
+    };
   }
 }

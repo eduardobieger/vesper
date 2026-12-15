@@ -1,4 +1,4 @@
-import type { Card, CardProps } from "./card.entity.js";
+import { Card, type NewCard } from "./card.entity.js";
 import type { ICardRepository } from "./card.repository.interface.js";
 
 export class CardService {
@@ -10,35 +10,20 @@ export class CardService {
     return await this.cardRepository.findById(id);
   }
 
-  async findByListId(id: string): Promise<Card[] | null> {
-    if (id === "") throw new Error("id is empty");
+  async findByListId(listId: string): Promise<Card[]> {
+    if (listId === "") throw new Error("id is empty");
 
-    return await this.cardRepository.findByListId(id);
+    return await this.cardRepository.findByListId(listId);
   }
 
-  async create(
-    title: string,
-    listId: string,
-    ownerId: string,
-    status: string,
-    priority?: string,
-    deadline?: Date,
-  ): Promise<Card | null> {
-    if (title === "" || listId === "" || ownerId === "" || status === "")
-      throw new Error("invalid request body");
+  async create(input: NewCard): Promise<Card> {
+    const card = Card.create(input);
 
-    const newCard: Omit<CardProps, "createdAt" | "updatedAt"> = {
-      id: crypto.randomUUID(),
-      title: title,
-      listId: listId,
-      ownerId: ownerId,
-      status: status,
-      priority: priority ?? null,
-      deadline: deadline ?? null,
-    };
+    return await this.cardRepository.save(card);
+  }
 
-    const card = await this.cardRepository.save(newCard);
-    return card;
+  async update(card: Card): Promise<Card> {
+    return await this.cardRepository.update(card);
   }
 
   async delete(id: string): Promise<void> {

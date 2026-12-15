@@ -1,15 +1,41 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  Card,
+  ValidationError,
+  type CardData,
+  type CardPriority,
+  type CardStatus,
+  type NewCard,
+} from "../card.entity.js";
 import type { ICardRepository } from "../card.repository.interface.js";
 import { CardService } from "../card.service.js";
 
 describe("Cards", () => {
   let mockCardRepo: ReturnType<typeof vi.mocked<ICardRepository>>;
 
+  function cardData(overrides: Partial<CardData> = {}): CardData {
+    const now = new Date();
+
+    return {
+      id: crypto.randomUUID(),
+      title: "test card",
+      listId: crypto.randomUUID(),
+      ownerId: crypto.randomUUID(),
+      status: "todo",
+      priority: null,
+      deadline: null,
+      createdAt: now,
+      updatedAt: now,
+      ...overrides,
+    };
+  }
+
   beforeEach(() => {
     mockCardRepo = vi.mocked<ICardRepository>({
       findById: vi.fn(),
       findByListId: vi.fn(),
       save: vi.fn(),
+      update: vi.fn(),
       delete: vi.fn(),
     });
   });
@@ -18,31 +44,21 @@ describe("Cards", () => {
     const svc = new CardService(mockCardRepo);
     const cardId = crypto.randomUUID();
 
-    mockCardRepo.findById.mockResolvedValue({
-      props: {
-        id: cardId,
-        title: "test-123",
-        listId: crypto.randomUUID(),
-        ownerId: crypto.randomUUID(),
-        status: "pending",
-        priority: null,
-        deadline: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    });
+    mockCardRepo.findById.mockResolvedValue(
+      Card.restore(
+        cardData({ id: cardId, title: "test-123", status: "in_progress" }),
+      ),
+    );
 
     const card = await svc.findById(cardId);
 
     expect(mockCardRepo.findById).toHaveBeenCalledOnce();
     expect(mockCardRepo.findById).toHaveBeenCalledWith(cardId);
     expect(card).toMatchObject({
-      props: expect.objectContaining({
-        id: cardId,
-        title: "test-123",
-        status: "pending",
-        deadline: null,
-      }),
+      id: cardId,
+      title: "test-123",
+      status: "in_progress",
+      deadline: null,
     });
   });
 
@@ -67,46 +83,24 @@ describe("Cards", () => {
     const listId = crypto.randomUUID();
 
     mockCardRepo.findByListId.mockResolvedValue([
-      {
-        props: {
-          id: crypto.randomUUID(),
-          title: "card-1",
-          listId: listId,
-          ownerId: crypto.randomUUID(),
-          status: "pending",
-          priority: null,
-          deadline: null,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      },
-      {
-        props: {
-          id: crypto.randomUUID(),
-          title: "card-2",
-          listId: listId,
-          ownerId: crypto.randomUUID(),
-          status: "completed",
-          priority: "high",
-          deadline: null,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      },
+      Card.restore(cardData({ title: "card-1", listId })),
+      Card.restore(
+        cardData({ title: "card-2", listId, status: "done", priority: "high" }),
+      ),
     ]);
 
     const cards = await svc.findByListId(listId);
 
     expect(mockCardRepo.findByListId).toHaveBeenCalledWith(listId);
     expect(cards).toHaveLength(2);
-    expect(cards?.[0]?.props.listId).toBe(listId);
+    expect(cards[0]?.listId).toBe(listId);
   });
 
-  it("should return empty when project has no cards", async () => {
+  it("should return empty when list has no cards", async () => {
     const svc = new CardService(mockCardRepo);
     mockCardRepo.findByListId.mockResolvedValue([]);
 
-    const cards = await svc.findByListId("project-1");
+    const cards = await svc.findByListId("list-1");
 
     expect(cards).toEqual([]);
   });
@@ -120,85 +114,123 @@ describe("Cards", () => {
   it("should create and return a new card", async () => {
     const svc = new CardService(mockCardRepo);
 
-    const title = "Test Card";
-    const listId = crypto.randomUUID();
-    const ownerId = crypto.randomUUID();
-    const status = "pending";
+    const input: NewCard = {
+      title: "Test Card",
+      listId: crypto.randomUUID(),
+      ownerId: crypto.randomUUID(),
+      status: "todo",
+    };
 
-    mockCardRepo.save.mockImplementation(async (card) => ({
-      props: {
-        ...card,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    }));
+    mockCardRepo.save.mockImplementation(async (card) => card);
 
-    const card = await svc.create(title, listId, ownerId, status);
+    const card = await svc.create(input);
 
     expect(mockCardRepo.save).toHaveBeenCalledOnce();
     expect(mockCardRepo.save).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: expect.any(String),
-        title: title,
-        listId: listId,
-        ownerId: ownerId,
-        status: status,
+        title: input.title,
+        listId: input.listId,
+        ownerId: input.ownerId,
+        status: "todo",
         priority: null,
         deadline: null,
       }),
     );
     expect(card).toMatchObject({
-      props: expect.objectContaining({
-        id: expect.any(String),
-        title: title,
-        listId: listId,
-        ownerId: ownerId,
-        status: status,
-        priority: null,
-        deadline: null,
-        createdAt: expect.any(Date),
-        updatedAt: expect.any(Date),
-      }),
+      title: input.title,
+      listId: input.listId,
+      ownerId: input.ownerId,
+      status: "todo",
+      priority: null,
+      deadline: null,
     });
+    expect(card.id).toEqual(expect.any(String));
+    expect(card.createdAt).toEqual(expect.any(Date));
+    expect(card.updatedAt).toEqual(expect.any(Date));
   });
 
-  it.each([
+  const invalidInputs: Array<{
+    label: string;
+    input: NewCard;
+    message: string;
+  }> = [
     {
-      title: "",
-      listId: "some-project-id",
-      ownerId: "some-owner-id",
-      status: "test-status",
       label: "empty title",
+      input: {
+        title: "",
+        listId: "list-1",
+        ownerId: "owner-1",
+        status: "todo",
+      },
+      message: "title is required",
     },
     {
-      title: "test-title",
-      listId: "",
-      ownerId: "some-owner-id",
-      status: "test-status",
       label: "empty listId",
+      input: {
+        title: "test title",
+        listId: "",
+        ownerId: "owner-1",
+        status: "todo",
+      },
+      message: "listId is required",
     },
     {
-      title: "test-title",
-      listId: "some-project-id",
-      ownerId: "",
-      status: "test-status",
       label: "empty ownerId",
+      input: {
+        title: "test title",
+        listId: "list-1",
+        ownerId: "",
+        status: "todo",
+      },
+      message: "ownerId is required",
     },
     {
-      title: "test-title",
-      listId: "some-project-id",
-      ownerId: "some-owner-id",
-      status: "",
-      label: "empty status",
+      label: "unknown status",
+      input: {
+        title: "test title",
+        listId: "list-1",
+        ownerId: "owner-1",
+        status: "pending" as unknown as CardStatus,
+      },
+      message: "Invalid status: pending",
     },
-  ])("should throw when $label", async ({ title, listId, ownerId, status }) => {
+    {
+      label: "unknown priority",
+      input: {
+        title: "test title",
+        listId: "list-1",
+        ownerId: "owner-1",
+        status: "todo",
+        priority: "urgent" as unknown as CardPriority,
+      },
+      message: "Invalid priority: urgent",
+    },
+  ];
+
+  it.each(invalidInputs)(
+    "should throw a ValidationError when $label",
+    async ({ input, message }) => {
+      const svc = new CardService(mockCardRepo);
+
+      await expect(svc.create(input)).rejects.toThrow(ValidationError);
+      await expect(svc.create(input)).rejects.toThrow(message);
+
+      expect(mockCardRepo.save).not.toHaveBeenCalled();
+    },
+  );
+
+  it("should update and return the card", async () => {
     const svc = new CardService(mockCardRepo);
+    const card = Card.restore(cardData());
+    const renamed = card.rename("new title");
 
-    await expect(svc.create(title, listId, ownerId, status)).rejects.toThrow(
-      "invalid request body",
-    );
+    mockCardRepo.update.mockResolvedValue(renamed);
 
-    expect(mockCardRepo.save).not.toHaveBeenCalled();
+    const result = await svc.update(renamed);
+
+    expect(mockCardRepo.update).toHaveBeenCalledOnce();
+    expect(mockCardRepo.update).toHaveBeenCalledWith(renamed);
+    expect(result.title).toBe("new title");
   });
 
   it("should delete without return", async () => {

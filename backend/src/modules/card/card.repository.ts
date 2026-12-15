@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Database } from "../../config/db.js";
 import { cards } from "../../db/schema.js";
-import { Card, type CardProps } from "./card.entity.js";
+import { Card, type CardPriority, type CardStatus } from "./card.entity.js";
 import type { ICardRepository } from "./card.repository.interface.js";
 
 export class CardRepository implements ICardRepository {
@@ -14,82 +14,75 @@ export class CardRepository implements ICardRepository {
 
     if (!result) return null;
 
-    return new Card({
-      id: result.id,
-      title: result.title,
-      listId: result.listId,
-      ownerId: result.ownerId,
-      status: result.status,
-      priority: result.priority,
-      deadline: result.deadline,
-      createdAt: result.createdAt,
-      updatedAt: result.updatedAt,
-    });
+    return this.toEntity(result);
   }
 
-  async findByListId(id: string): Promise<Card[] | null> {
+  async findByListId(listId: string): Promise<Card[]> {
     const result = await this.db
       .select()
       .from(cards)
-      .where(eq(cards.listId, id));
+      .where(eq(cards.listId, listId));
 
-    if (!result) return null;
-
-    const cardsArr = [];
-
-    for (const task of result) {
-      cardsArr.push(
-        new Card({
-          id: task.id,
-          title: task.title,
-          listId: task.listId,
-          ownerId: task.ownerId,
-          status: task.status,
-          priority: task.priority,
-          deadline: task.deadline,
-          createdAt: task.createdAt,
-          updatedAt: task.updatedAt,
-        }),
-      );
-    }
-
-    return cardsArr;
+    return result.map((row) => this.toEntity(row));
   }
 
-  async save(
-    task: Omit<CardProps, "createdAt" | "updatedAt">,
-  ): Promise<Card | null> {
+  async save(card: Card): Promise<Card> {
     const result = (
       await this.db
         .insert(cards)
         .values({
-          id: task.id,
-          title: task.title,
-          listId: task.listId,
-          ownerId: task.ownerId,
-          status: task.status,
-          priority: task.priority,
-          deadline: task.deadline,
+          id: card.id,
+          title: card.title,
+          listId: card.listId,
+          ownerId: card.ownerId,
+          status: card.status,
+          priority: card.priority,
+          deadline: card.deadline,
         })
         .returning()
     )[0];
 
-    if (!result) return null;
+    if (!result) throw new Error("Failed to save card");
 
-    return new Card({
-      id: result.id,
-      title: result.title,
-      listId: result.listId,
-      ownerId: result.ownerId,
-      status: result.status,
-      priority: result.priority,
-      deadline: result.deadline,
-      createdAt: result.createdAt,
-      updatedAt: result.updatedAt,
-    });
+    return this.toEntity(result);
+  }
+
+  async update(card: Card): Promise<Card> {
+    const result = (
+      await this.db
+        .update(cards)
+        .set({
+          title: card.title,
+          listId: card.listId,
+          status: card.status,
+          priority: card.priority,
+          deadline: card.deadline,
+          updatedAt: card.updatedAt,
+        })
+        .where(eq(cards.id, card.id))
+        .returning()
+    )[0];
+
+    if (!result) throw new Error("Card not found");
+
+    return this.toEntity(result);
   }
 
   async delete(id: string): Promise<void> {
     await this.db.delete(cards).where(eq(cards.id, id));
+  }
+
+  private toEntity(row: typeof cards.$inferSelect): Card {
+    return Card.restore({
+      id: row.id,
+      title: row.title,
+      listId: row.listId,
+      ownerId: row.ownerId,
+      status: row.status as CardStatus,
+      priority: row.priority as CardPriority | null,
+      deadline: row.deadline,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    });
   }
 }
